@@ -126,11 +126,11 @@ function makeLang(cfg){
 }
 const LANGS = {
   en:makeLang({ cats:CATS, alpha:'abcdefghijklmnopqrstuvwxyz', first:FIRST_EN, later:LATER_EN,
-    clean:w => String(w || '').toLowerCase().replace(/[^a-z]/g, ''),
+    clean:w => K.fold(w).replace(/[^a-z]/g, ''),
     same:(g, a) => g === a || g === a + 's' || g + 's' === a || g === a + 'es',
     T:{ dir:'ltr', left:'Guesses', az:'A → Z', ph:'Type a word', starts:'Starts with: ', need:'اكتب كلمة إنجليزي' } }),
   ar:makeLang({ cats:CATS_AR, alpha:'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', first:FIRST_AR, later:LATER_AR,
-    clean:w => String(w || '').replace(/[\u064B-\u0670\u0640]/g, '').replace(/[أإآء]/g, 'ا').replace(/ؤ/g, 'و').replace(/[ئى]/g, 'ي').replace(/ة/g, 'ه')
+    clean:w => K.fold(w).replace(/ء/g, 'ا')   // alphabet position needs ء as ا
       .replace(/[^\u0627-\u064A]/g, '').replace(/^ال(?=..)/, ''),
     same:(g, a) => g === a || g + 'ه' === a || g === a + 'ه',
     T:{ dir:'rtl', left:'التخمينات', az:'أ → ي', ph:'اكتب كلمة', starts:'بتبدأ بـ: ', need:'اكتب كلمة عربي' } }),

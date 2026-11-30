@@ -52,13 +52,9 @@ const QUIZZES_AR = [
   { id:'ar-rings', title:'اكتب ألوان الحلقات الأولمبية الخمسة', a:['أزرق','أصفر','أسود','أخضر','أحمر'] },
   { id:'ar-prophets', title:'اكتب أولي العزم من الرسل الخمسة', a:['نوح','إبراهيم','موسى','عيسى','محمد'] },
 ];
-const normAR = s => String(s || '').trim().toLowerCase()
-  .replace(/[ً-ٰـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
-  .replace(/(^|s)ال/g, '$1').replace(/[^ء-يa-z0-9]/g, '');
 const BANK = { en:QUIZZES, ar:QUIZZES_AR };
 const findQ = id => QUIZZES.find(x => x.id === id) || QUIZZES_AR.find(x => x.id === id);
-const normEN = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '');
-let norm = normEN;
+const norm = K.norm;   // js/kit.js: same rules for Arabic and English
 const accepts = ans => ans.split('|').map(norm);
 const shown = ans => ans.split('|')[0];
 const BETWEEN_MS = 9000;
@@ -135,7 +131,6 @@ Lamma.register({
   render(root, ctx){
     style(); lastCtx = ctx;
     const p = ctx.pub, me = ctx.me, names = ctx.players.map(x => x.name);
-    norm = p.lang === 'ar' ? normAR : normEN;
     const dir = p.lang === 'ar' ? 'rtl' : 'ltr';
     const q = findQ(p.quiz), got = mineGot(ctx);
     const key = p.phase + ':' + p.qi;

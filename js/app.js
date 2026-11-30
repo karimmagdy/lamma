@@ -109,24 +109,40 @@ function connect(){
   R.ch = ch; R.peers = []; R.connected = false;
   ch.on('broadcast', { event:'m' }, ({ payload }) => onMsg(payload || {}));
   ch.on('presence', { event:'sync' }, () => { R.peers = Object.keys(ch.presenceState()); if (R.host) pushState(); else render(); });
-  ch.subscribe(async status => {
+  ch.subscribe(async (status, err) => {
     if (!R || R.ch !== ch) return;
+    console.info('[lamma] channel', status, err || '');
     if (status === 'SUBSCRIBED') {
       R.connected = true;
       try { await ch.track({ at:Date.now() }); } catch(e){}
       if (R.host) pushState(); else hello();
-    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      armWatchdog();
+    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
       R.connected = false;
-      if (!R.room) wait('مش قادر أوصل للأوضة', 'اتأكد إن النت شغال وجرّب تاني.', { retry:true });
+      if (stuck()) failed();
     }
   });
+  armWatchdog();
   clearInterval(beat); beat = setInterval(heartbeat, 2500);
   clearInterval(R.ticker); R.ticker = setInterval(hostTick, 1000);
 }
+/* never leave "بيوصل…" up forever: if the channel didn't open, or (guest) the host never
+   answered, say so and offer a retry. Listening goes on, so a late answer still gets in. */
+function armWatchdog(){
+  clearTimeout(R.watch);
+  const r = R;
+  r.watch = setTimeout(() => {
+    if (R !== r || !stuck()) return;
+    if (!R.connected || R.host) failed();
+    else wait('صاحب الأوضة مش موجود', 'اللي عمل الأوضة لازم يكون فاتح لمّة. لو قفلها، اطلب منه يفتح اللينك تاني أو يعمل أوضة جديدة.', { retry:true });
+  }, 10000);
+}
+function stuck(){ return !$('s-wait').hidden; }
+function failed(){ wait('مش قادر أوصل للأوضة', 'اتأكد إن النت شغال وجرّب تاني.', { retry:true }); }
 function hello(){ send({ t:'hello', pid:PID, name:myName }); }
 
 function leave(){
-  clearInterval(beat); if (R) clearInterval(R.ticker);
+  clearInterval(beat); if (R) { clearInterval(R.ticker); clearTimeout(R.watch); }
   if (R && !R.host && R.room && R.room.phase === 'lobby') send({ t:'leave', pid:PID });
   if (R && R.host && R.room && R.room.phase === 'lobby' && R.room.players.length <= 1) K.drop('lamma-room-' + R.code);
   try { R && R.ch && sb.removeChannel(R.ch); } catch(e){}

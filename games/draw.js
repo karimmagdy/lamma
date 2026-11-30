@@ -24,9 +24,7 @@ const pickWords = (lang, used, k) => {
   if (pool.length < k) pool = all;
   return K.shuffle(pool).slice(0, k);
 };
-const norm = s => String(s || '').trim().toLowerCase()
-  .replace(/[ً-ٰٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
-  .replace(/^ال/, '').replace(/[\s\-_.!?؟,،]+/g, '');
+const norm = K.norm;   // js/kit.js
 function lev(a, b){
   if (Math.abs(a.length - b.length) > 1) return 9;
   const d = [...Array(b.length + 1).keys()];
