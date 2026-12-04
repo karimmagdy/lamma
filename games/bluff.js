@@ -134,41 +134,7 @@ const AR = [
   ] },
 ];
 
-/* Number words → digits, so "اتنين", "اثنين", "اثنان", "٢", "2" and "two" all count as the same answer.
-   Runs of number words are added up: "تمانية وتلاتين" → 38, "two hundred six" → 206. */
-const AR_SIMPLE = s => s.replace(/[ً-ْٰـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
-const NUM_WORDS = {};
-[[0, 'zero صفر'], [1, 'one واحد واحدة'], [2, 'two اتنين اثنين اثنان إثنين اتنان تنين'], [3, 'three تلاتة ثلاثة تلات ثلاث'],
- [4, 'four أربعة اربعة أربع اربع'], [5, 'five خمسة خمس'], [6, 'six ستة'], [7, 'seven سبعة'], [8, 'eight تمانية ثمانية ثمان ثماني تماني'],
- [9, 'nine تسعة تسع'], [10, 'ten عشرة عشر'], [11, 'eleven حداشر احداشر'], [12, 'twelve اتناشر اثناشر'], [13, 'thirteen تلتاشر'],
- [14, 'fourteen اربعتاشر'], [15, 'fifteen خمستاشر'], [16, 'sixteen ستاشر'], [17, 'seventeen سبعتاشر'], [18, 'eighteen تمنتاشر'],
- [19, 'nineteen تسعتاشر'], [20, 'twenty عشرين عشرون'], [30, 'thirty تلاتين ثلاثين ثلاثون'], [40, 'forty أربعين أربعون'],
- [50, 'fifty خمسين خمسون'], [60, 'sixty ستين ستون'], [70, 'seventy سبعين سبعون'], [80, 'eighty تمانين ثمانين ثمانون'],
- [90, 'ninety تسعين تسعون'], [100, 'hundred مية مائة مئة'], [200, 'ميتين مئتين مائتين مئتان'], [1000, 'thousand ألف'], [2000, 'ألفين']]
-  .forEach(([v, words]) => words.split(' ').forEach(w => { NUM_WORDS[AR_SIMPLE(w)] = v; }));
-function numWord(t){
-  if (/^\d+$/.test(t)) return +t;
-  for (const c of [t, t.replace(/^و(?=.)/, ''), t.replace(/^ال(?=..)/, ''), t.replace(/^وال(?=..)/, '')]) if (NUM_WORDS[c] != null) return NUM_WORDS[c];
-  return null;
-}
-function numCanon(text){
-  const toks = AR_SIMPLE(String(text || '').toLowerCase()).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[-,،]/g, ' ').split(/\s+/).filter(Boolean);
-  const out = []; let total = 0, cur = 0, inNum = false;
-  const flush = () => { if (inNum) out.push(String(total + cur)); total = cur = 0; inNum = false; };
-  for (const t of toks) {
-    if ((t === 'and' || t === 'و') && inNum) continue;
-    const v = numWord(t);
-    if (v == null) { flush(); out.push(t); continue; }
-    inNum = true;
-    if (v === 100 && cur) cur *= 100;
-    else if (v === 1000 && (total || cur)) { total = (total + cur) * 1000; cur = 0; }
-    else cur += v;
-  }
-  flush();
-  return out.join(' ');
-}
-const normEN = s => numCanon(s).replace(/^(a|an|the)\s+/, '').replace(/[^a-z0-9]/g, '');
-const normAR = s => numCanon(s).replace(/(^|\s)ال/g, '$1').replace(/[^ء-يa-z0-9]/g, '');
+/* answers are compared with K.norm (js/kit.js): "اتنين", "اثنان", "٢", "2" and "two" all match. */
 const REVEAL_MS = 9000;
 
 function makeGame(cfg){
@@ -377,7 +343,7 @@ function style(){ if (styled) return; styled = true; const s = document.createEl
 
 makeGame({ id:'fesher', cat:'en', name:'فِشَر', icon:'ف', blurb:'افشر إجابة تصدّقها الناس، ودوّر على الإجابة الصح. عربي أو English.',
   langs:{
-    en:{ bank:EN, norm:normEN, T:{ dir:'ltr', placeholder:'Write a believable fake answer', send:'Send', truthHit:'You are right, that is the real answer! But you must change it: write a fake one.', yours:'Your fake', pick:'Which one is the real answer?' } },
-    ar:{ bank:AR, norm:normAR, T:{ dir:'rtl', placeholder:'اكتب إجابة كدب تتصدّق', send:'ابعت', truthHit:'إجابتك صح! بس لازم تغيّرها: اكتب إجابة كدب.', yours:'فشرتك', pick:'أنهي واحدة الإجابة الصح؟' } },
+    en:{ bank:EN, norm:K.norm, T:{ dir:'ltr', placeholder:'Write a believable fake answer', send:'Send', truthHit:'You are right, that is the real answer! But you must change it: write a fake one.', yours:'Your fake', pick:'Which one is the real answer?' } },
+    ar:{ bank:AR, norm:K.norm, T:{ dir:'rtl', placeholder:'اكتب إجابة كدب تتصدّق', send:'ابعت', truthHit:'إجابتك صح! بس لازم تغيّرها: اكتب إجابة كدب.', yours:'فشرتك', pick:'أنهي واحدة الإجابة الصح؟' } },
   } });
 })();
